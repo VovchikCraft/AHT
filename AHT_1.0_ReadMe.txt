@@ -1,0 +1,148 @@
+================================================================================
+                 AHT-SCRIPT (ADVANCED HANDLER TOOLS) - VERSION 1.0
+================================================================================
+Lead Architect & Creator: VochikCraft
+Document Type: Comprehensive Technical Specification & Syntax Guide
+Language: English (United States)
+Release Iteration: v1.0 (Core Engine)
+================================================================================
+
+1. EXECUTIVE OVERVIEW
+---------------------
+AHT-Script is a custom, lightweight scripting language engineered as a core 
+library for Minecraft server environments. Designed specifically for generating 
+interactive player tutorials, dynamic dialogue systems, and quest logic, it 
+relies entirely on a bracket-encapsulated "Tunnel Logic" architecture.
+
+The language is built to be a "mini-constructor"—allowing administrators to 
+piece together logic blocks effortlessly without needing advanced programming 
+knowledge. It strictly prohibits backward execution, ensuring that once a player 
+commits to a logical branch, they must follow it to its conclusion.
+
+2. GLOBAL PARSING RULES (THE ENGINE BEHAVIOR)
+---------------------------------------------
+
+    2.1. WHITESPACE & NEWLINE INSENSITIVITY
+    The AHT parser is completely blind to aesthetic formatting. 
+    Administrators may use spaces, tabs, and line breaks (Enters) to visually 
+    format their code. Empty lines do not affect execution. The engine only 
+    reads the operational symbols '(', ')', '>', and '~'. 
+
+    2.2. IMPLICIT TERMINATION (NO [END] TAGS)
+    The system does not utilize explicit termination commands (such as [END], 
+    STOP, or EXIT). The execution engine dynamically tracks the active bracket 
+    scope. When the final closing parenthesis ')' of the active tunnel is 
+    resolved, the engine automatically terminates the tutorial/script session 
+    and clears the player's memory footprint.
+
+    2.3. NO REVERSE JUMPING (STRICT LINEAR TUNNELING)
+    AHT-Script does not support backward jumps or looping (e.g., Python's 
+    'pass' or 'goto'). If a player enters a branch (e.g., agreeing to a 
+    tutorial), they remain locked in that specific progression tunnel.
+
+3. STRUCTURAL SYNTAX
+--------------------
+
+    3.1. SCOPE DEFINITION: ( )
+    Every individual action and its subsequent chain must be wrapped in 
+    parentheses. The first bracket opened for a sequence is always the last 
+    bracket closed at the end of the script.
+
+    3.2. THE FLOW OPERATOR: >
+    Separates the Action Identifier from its arguments and nested sub-actions.
+    Format: (ActionName>Arguments>(NestedAction))
+
+    3.3. DUAL-PARAMETER SEPARATOR: ~
+    Used explicitly for functions that require two distinct data inputs within 
+    the same argument block (e.g., Give or Title). 
+
+    3.4. DYNAMIC PLACEHOLDERS: [NICK]
+    The language uses square brackets for variables to prevent collision with 
+    the parenthesis-based logic operators. 
+    - [NICK]: Dynamically replaced with the active player's exact username 
+      prior to executing the action (e.g., for commands or chat messages).
+
+4. ACTION REGISTRY (FUNCTIONAL DICTIONARY)
+------------------------------------------
+
+[A. LOGICAL PROGRESSION & INPUT]
+
+- (IfPlayerWrite>ExpectedText>(NextAction))
+  Halts the script until the player inputs the exact 'ExpectedText' in chat.
+  This is the primary tool for creating multi-branch decision trees.
+
+- (WaitAtWrite>(NextAction))
+  Halts the script until the player inputs ANY text into the chat. 
+  The specific content of the message is ignored; the system only listens 
+  for the event of a message being sent.
+
+- (WaitTimeS>Seconds>(NextAction))
+  Suspends the execution thread for a specific integer value in seconds 
+  before proceeding to the (NextAction).
+
+[B. COMMUNICATION & VISUAL OUTPUT]
+
+- (Write>MessageText>(NextAction))
+  Sends a localized chat message to the player. Supports standard Minecraft 
+  color codes (&) and the [NICK] placeholder.
+
+- (Title>Header~Subheader>(NextAction))
+  Projects a large GUI title onto the player's screen. Requires the '~' 
+  character to separate the upper text from the lower text.
+
+- (Actionbar>MessageText>(NextAction))
+  Projects a small text string directly above the player's inventory hotbar.
+
+- (Sound>SoundID>(NextAction))
+  Executes an audio file localized solely to the targeted player. 
+
+[C. WORLD INTERACTION & SYSTEM OVERRIDES]
+
+- (Teleport>X Y Z>(NextAction))
+  Relocates the player to the specified coordinates. Uses standard spaces 
+  between integers/doubles to mirror native Minecraft commands.
+
+- (Give>ItemID~Amount>(NextAction))
+  Injects specified materials into the player's inventory. Uses the '~' 
+  operator to separate the item identifier from the quantity.
+
+- (docommand>CommandString>(NextAction))
+  Executes a server-side command via the root console. It supports all 
+  native and custom plugin commands. The [NICK] placeholder is crucial here 
+  to target the correct player (e.g., /tp [NICK] 0 100 0).
+
+5. IMPLEMENTATION EXAMPLES
+--------------------------
+
+EXAMPLE 1: Formatting Insensitivity (Multi-line layout)
+-------------------------------------------------------
+(Write>Hello [NICK]! Do you want a tutorial? yes or no?>
+    (IfPlayerWrite>yes>
+        (docommand>/tp [NICK] 0 100 0>
+            (Write>This is spawn. Welcome!)
+        )
+    )
+    (IfPlayerWrite>no>
+        (Write>Okay, no problem!>
+            (WaitTimeS>2>
+                (Write>Have a good game!)
+            )
+        )
+    )
+)
+
+EXAMPLE 2: The Action-Stacking Mechanic (Single-line layout)
+------------------------------------------------------------
+(Write>Here is your starting gear!>(Give>IRON_SWORD~1>(WaitTimeS>1>(Give>BREAD~16>(Sound>entity.player.levelup>(Title>&aSuccess~&fTutorial Completed!))))))
+
+EXAMPLE 3: WaitAtWrite Implementation
+-------------------------------------
+(Write>Please type anything in chat to acknowledge you read the rules!>
+    (WaitAtWrite>
+        (Write>Thank you! You may now play.>(docommand>/gamemode survival [NICK]))
+    )
+)
+
+================================================================================
+             END
+================================================================================
